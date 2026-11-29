@@ -1,3 +1,5 @@
+**Dil / Language:** **Türkçe** (bu sayfa) | [English](README.en.md)
+
 # Uzman Master MCP
 
 Alana özel (domain-specific), tak-çıkar bir **MCP toplayıcı kapısı**. Her uzmanlık alanı kendi sürecinde, kendi portunda ve kendi token'ıyla çalışır; arka planda kaç alt MCP olduğunu dışarıya belli etmez. Tek bir `master_analyze` çağrısı tüm kaynakları paralel toplar, normalize eder, kaynaklar arası çelişki/anomali/tazelik ve tek kaynakta kalan fırsatları çıkarır, doğrulanmış bir rapor döndürür. Ayar ve izleme için yerleşik bir **Web Kontrol Paneli** vardır.
