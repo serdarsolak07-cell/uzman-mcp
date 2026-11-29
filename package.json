@@ -1,0 +1,25 @@
+{
+  "name": "uzman-mcp",
+  "version": "1.0.0",
+  "description": "Uzman Master MCP - domain-specific, plug-and-play MCP aggregator gateway with a built-in web control panel",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "uzman-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "setup": "node scripts/setup.js",
+    "new-profile": "node scripts/new-profile.js",
+    "smoke": "node test/smoke.js",
+    "package": "bash scripts/package.sh"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "zod": "^3.25.76"
+  }
+}
