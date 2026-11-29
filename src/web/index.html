@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Uzman Master MCP · Kontrol Paneli</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238b93ff'/%3E%3Cpath d='M9 22V10h3l4 7 4-7h3v12h-2.6v-7.4L16.8 22h-1.6l-3.6-7.4V22z' fill='%230b0d10'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="auth" id="auth" hidden>
+      <form class="auth-card" id="auth-form" autocomplete="off">
+        <span class="mark big">UM</span>
+        <h1>Kontrol paneline giriş</h1>
+        <p class="muted">
+          Sunucunun güvenlik token'ını girin. Terminal çıktısında ya da
+          <code>?token=</code> bağlantısında yer alır.
+        </p>
+        <label class="field">
+          <span>Güvenlik token'ı</span>
+          <input id="auth-token" placeholder="mcp_…" spellcheck="false" autofocus />
+        </label>
+        <button class="btn primary wide" type="submit">Giriş yap</button>
+        <p class="form-error" id="auth-error" hidden></p>
+      </form>
+    </div>
+
+    <div class="shell" id="shell" hidden>
+      <header class="topbar">
+        <div class="brand">
+          <span class="mark">UM</span>
+          <div class="brand-text">
+            <h1 id="profile-name">—</h1>
+            <div class="brand-sub">
+              <span class="chip" id="domain-chip">uzman modülü</span>
+              <span class="mono faint" id="profile-slug"></span>
+            </div>
+          </div>
+        </div>
+        <div class="topbar-mid">
+          <button class="endpoint" id="endpoint-btn" data-action="copy-endpoint" title="Bağlantı adresini kopyala">
+            <span class="dot" id="health-dot"></span>
+            <span class="mono" id="endpoint-text">—</span>
+            <span class="copy-ico" aria-hidden="true">⧉</span>
+          </button>
+        </div>
+        <div class="topbar-right">
+          <div class="runtime mono" id="runtime">—</div>
+        </div>
+      </header>
+
+      <nav class="tabs" id="tabs">
+        <button class="tab is-active" data-view="sources">Kaynaklar</button>
+        <button class="tab" data-view="network">Ağ &amp; Erişim</button>
+        <button class="tab" data-view="synthesis">Sentez</button>
+        <button class="tab" data-view="analyze">Analiz</button>
+        <button class="tab" data-view="logs">Canlı Log</button>
+      </nav>
+
+      <main>
+        <section class="view is-active" id="view-sources">
+          <div class="view-head">
+            <div>
+              <h2>Alt MCP kaynakları</h2>
+              <p class="muted">
+                Her satır ayrı bir MCP sunucusudur. Bu Master MCP hepsini tek kapıda toplar, veriyi normalize eder ve
+                çapraz kurgular.
+              </p>
+            </div>
+            <div class="head-actions">
+              <button class="btn ghost" data-action="demo-sources">Örnek kaynaklar</button>
+              <button class="btn primary" data-action="new-source">Kaynak ekle</button>
+            </div>
+          </div>
+          <div class="source-grid" id="source-grid"></div>
+          <div class="empty" id="sources-empty" hidden>
+            <h3>Henüz kaynak yok</h3>
+            <p class="muted">
+              Bağlamak istediğiniz alt MCP sunucusunun adresini ve API anahtarını girin. İsterseniz hazır üç demo
+              kaynağıyla mimariyi hemen deneyebilirsiniz.
+            </p>
+            <div class="empty-actions">
+              <button class="btn primary" data-action="new-source">Kaynak ekle</button>
+              <button class="btn ghost" data-action="demo-sources">Örnek kaynakları yükle</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-network">
+          <div class="view-head">
+            <div>
+              <h2>Ağ ve dış erişim</h2>
+              <p class="muted">Bu Master MCP'nin hangi adres ve porttan yayın yapacağını ve istemcilerin nasıl bağlanacağını yönetin.</p>
+            </div>
+          </div>
+
+          <div class="cols">
+            <div class="panel">
+              <h3>Modül kimliği</h3>
+              <p class="hint">Bu Master MCP hangi uzmanlık alanına ait? İstemcilere sunulan açıklamayı buradan yönetin.</p>
+              <label class="field">
+                <span>Görünen ad</span>
+                <input id="meta-name" />
+              </label>
+              <label class="field">
+                <span>Uzmanlık alanı</span>
+                <input id="meta-domain" placeholder="örn. futbol bahis analizi" />
+              </label>
+              <label class="field">
+                <span>Açıklama</span>
+                <textarea id="meta-desc" rows="2"></textarea>
+              </label>
+              <label class="field">
+                <span>Rapor dili</span>
+                <select id="meta-lang">
+                  <option value="tr">Türkçe</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <button class="btn primary" data-action="save-meta">Kaydet</button>
+            </div>
+            <div class="panel">
+              <h3>Bağlantı noktaları</h3>
+              <p class="hint">Aynı makineden, yerel ağdan veya dışarıdan bağlanmak için tam adresler. Kopyalayıp istemcinize yapıştırın.</p>
+              <div class="endpoint-list" id="endpoint-list"></div>
+
+              <h3 class="mt">Güvenlik token'ı</h3>
+              <p class="hint">İstemci <code>Authorization: Bearer &lt;token&gt;</code> başlığı göndermelidir.</p>
+              <div class="token-row">
+                <code class="token" id="token-value">—</code>
+                <button class="btn ghost sm" data-action="copy-token">Kopyala</button>
+                <button class="btn ghost sm" data-action="toggle-token">Göster</button>
+                <button class="btn danger sm" data-action="rotate-token">Yenile</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>Dinleme ayarları</h3>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Adres (host)</span>
+                  <input id="net-host" spellcheck="false" />
+                </label>
+                <label class="field">
+                  <span>Port</span>
+                  <input id="net-port" type="number" min="1" max="65535" />
+                </label>
+                <label class="field">
+                  <span>Streamable HTTP yolu</span>
+                  <input id="net-path" spellcheck="false" />
+                </label>
+                <label class="field">
+                  <span>SSE yolu</span>
+                  <input id="net-sse-path" spellcheck="false" />
+                </label>
+              </div>
+              <p class="hint">
+                Yerel ağdan ve uzaktan erişim için <code>0.0.0.0</code> kullanın. Değişiklikten sonra sunucu yeniden
+                başlatılmalıdır.
+              </p>
+              <button class="btn primary" data-action="save-server">Kaydet</button>
+            </div>
+
+            <div class="panel">
+              <h3>Dış erişim adresi</h3>
+              <p class="hint">
+                Ters proxy, tünel (ngrok/cloudflared) veya sabit alan adı kullanıyorsanız genel adresi buraya yazın;
+                paneller ve belgeler bu adresi gösterir.
+              </p>
+              <label class="field">
+                <span>Genel taban adres</span>
+                <input id="net-public-base" placeholder="https://mcp.ornek.com" spellcheck="false" />
+              </label>
+              <button class="btn primary" data-action="save-public">Kaydet</button>
+
+              <h3 class="mt">CORS izinli kaynaklar</h3>
+              <p class="hint">Tarayıcı tabanlı istemciler için. Her satıra bir origin, ya da tek satır <code>*</code>.</p>
+              <label class="field">
+                <span>Origin listesi</span>
+                <textarea id="net-cors" rows="3" spellcheck="false"></textarea>
+              </label>
+              <button class="btn primary" data-action="save-cors">Kaydet</button>
+            </div>
+
+            <div class="panel">
+              <h3>Analiz motoru</h3>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Zaman aşımı (ms)</span>
+                  <input id="an-timeout" type="number" min="1000" max="300000" />
+                </label>
+                <label class="field">
+                  <span>Paralel istek</span>
+                  <input id="an-parallel" type="number" min="1" max="32" />
+                </label>
+                <label class="field">
+                  <span>Uyuşma toleransı (%)</span>
+                  <input id="an-tolerance" type="number" min="0" max="100" step="0.5" />
+                </label>
+                <label class="field">
+                  <span>Rapor limiti (anahtar)</span>
+                  <input id="an-limit" type="number" min="1" max="100" />
+                </label>
+              </div>
+              <label class="switch-row">
+                <input type="checkbox" id="an-raw" />
+                <span>Ham alt araçları da MCP'ye aç (kalabalık yapar)</span>
+              </label>
+              <button class="btn primary" data-action="save-analysis">Kaydet</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-synthesis">
+          <div class="view-head">
+            <div>
+              <h2>LLM sentez katmanı</h2>
+              <p class="muted">
+                Deterministik motorun bulgularını bir dil modeline yorumlatın. Yerel model (Ollama / LM Studio) veya
+                bulut sağlayıcı (OpenAI uyumlu) seçilebilir.
+              </p>
+            </div>
+          </div>
+          <div class="cols">
+            <div class="panel">
+              <h3>Sağlayıcı</h3>
+              <label class="switch-row">
+                <input type="checkbox" id="syn-enabled" />
+                <span>Sentez katmanını etkinleştir</span>
+              </label>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Konum</span>
+                  <select id="syn-provider">
+                    <option value="local">Yerel model</option>
+                    <option value="cloud">Bulut sağlayıcı</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Hazır ayar</span>
+                  <select id="syn-preset"></select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Model adresi (baseUrl)</span>
+                <input id="syn-base" spellcheck="false" placeholder="http://localhost:11434/v1" />
+              </label>
+              <label class="field">
+                <span>Model</span>
+                <input id="syn-model" spellcheck="false" placeholder="llama3.1" />
+              </label>
+              <label class="field">
+                <span>API anahtarı (bulut için)</span>
+                <input id="syn-key" type="password" spellcheck="false" placeholder="yerel modelde boş bırakın" />
+              </label>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Sıcaklık</span>
+                  <input id="syn-temp" type="number" min="0" max="2" step="0.1" />
+                </label>
+                <label class="field">
+                  <span>Maks. token</span>
+                  <input id="syn-maxtok" type="number" min="64" max="8000" step="32" />
+                </label>
+              </div>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Zaman aşımı (ms)</span>
+                  <input id="syn-timeout" type="number" min="3000" max="600000" step="1000" />
+                </label>
+                <label class="field">
+                  <span>Yorum dili</span>
+                  <select id="syn-lang">
+                    <option value="">Profil dili</option>
+                    <option value="tr">Türkçe</option>
+                    <option value="en">English</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Düşünme modu</span>
+                <select id="syn-thinking">
+                  <option value="auto">Model kararı (düşünen modellerde token bütçesini artırın)</option>
+                  <option value="off">Kapalı — /no_think ile doğrudan yanıt</option>
+                </select>
+              </label>
+              <div class="row-actions">
+                <button class="btn ghost" data-action="test-synthesis">Bağlantıyı test et</button>
+                <button class="btn primary" data-action="save-synthesis">Kaydet</button>
+              </div>
+              <div class="test-result" id="syn-status" hidden></div>
+            </div>
+
+            <div class="panel">
+              <h3>Bu katman ne ekliyor?</h3>
+              <p class="hint">
+                Motor çelişkiyi, anomaliyi ve tazelik farkını sayısal olarak bulur; yorum yapmaz. Sentez katmanı bu
+                bulguları okunur bir yoruma çevirir:
+              </p>
+              <ul class="bullets">
+                <li>Hangi çelişkinin gerçekten önemli olduğu, hangisinin tolerans içinde kaldığı</li>
+                <li>Aynı kaynağın tekrar tekrar sapması gibi örüntüler</li>
+                <li>Tek kaynakta kalan bilginin ne anlama geldiği</li>
+                <li>Verinin yetersiz olduğu yerlerin açıkça söylenmesi</li>
+              </ul>
+              <p class="hint">
+                Yorum yalnızca bulgu JSON'una dayanır; sayı uydurmaması için prompt kısıtlıdır. Model erişilemezse
+                rapor yine üretilir, sentez bölümü hata notuyla geçilir.
+              </p>
+              <p class="hint">
+                <b>Yerel:</b> Unsloth Studio <code>http://localhost:8888/v1</code>, Ollama
+                <code>http://localhost:11434/v1</code>, LM Studio <code>http://localhost:1234/v1</code>. Veri dışarı
+                çıkmaz, hız modele bağlıdır.<br />
+                <b>Bulut:</b> OpenAI / OpenRouter / Groq / Gemini (OpenAI uyumlu uç). Daha güçlü yorum; bulgular
+                sağlayıcıya gider.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-analyze">
+          <div class="view-head">
+            <div>
+              <h2>Analiz konsolu</h2>
+              <p class="muted">Panelden çalıştırıp raporu burada görün. Aynı çıktıyı herhangi bir MCP istemcisi <code>master_analyze</code> ile alır.</p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="analyze-form">
+              <label class="field grow">
+                <span>Analiz brifi</span>
+                <input id="q-query" placeholder="örn. Galatasaray - Fenerbahce" />
+              </label>
+              <label class="field">
+                <span>Tolerans (%)</span>
+                <input id="q-tolerance" type="number" min="0" max="100" step="0.5" placeholder="profil" />
+              </label>
+              <button class="btn primary" data-action="run-analysis">Analiz et</button>
+            </div>
+            <div class="source-picker" id="source-picker"></div>
+            <p class="hint" id="analyze-hint">Kaynak seçilmezse tüm etkin kaynaklar kullanılır.</p>
+            <p class="hint" id="syn-badge"></p>
+          </div>
+          <div id="analyze-output"></div>
+        </section>
+
+        <section class="view" id="view-logs">
+          <div class="view-head">
+            <div>
+              <h2>Canlı log</h2>
+              <p class="muted">Bağlantı, çağrı ve analiz olayları akış halinde.</p>
+            </div>
+            <div class="head-actions">
+              <select id="log-filter" class="select">
+                <option value="all">Tümü</option>
+                <option value="info">Bilgi+</option>
+                <option value="warn">Uyarı+</option>
+                <option value="error">Hata</option>
+              </select>
+              <button class="btn ghost" data-action="clear-logs">Temizle</button>
+            </div>
+          </div>
+          <div class="panel log-panel"><div class="log-list" id="log-list"></div></div>
+        </section>
+      </main>
+    </div>
+
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside class="drawer" id="drawer" hidden>
+      <header class="drawer-head">
+        <div>
+          <h2 id="drawer-title">Kaynak</h2>
+          <p class="muted" id="drawer-sub">Alt MCP bağlantı ayarları</p>
+        </div>
+        <button class="icon-btn" data-action="close-drawer" aria-label="Kapat">✕</button>
+      </header>
+      <div class="drawer-body" id="drawer-body"></div>
+      <footer class="drawer-foot">
+        <button class="btn ghost" data-action="test-source">Bağlantıyı test et</button>
+        <div class="spacer"></div>
+        <button class="btn ghost" data-action="close-drawer">Vazgeç</button>
+        <button class="btn primary" data-action="save-source">Kaydet</button>
+      </footer>
+    </aside>
+
+    <div class="toasts" id="toasts"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
